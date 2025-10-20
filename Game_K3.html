@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tantangan K3 Dapur Ceria - 5 Bagian</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+        .card { background-color: white; border-radius: 24px; padding: 32px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); transition: all 0.3s ease; }
+        .btn { display: block; width: 100%; text-align: center; padding: 12px; border-radius: 12px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; }
+        .btn-primary { background-color: #f59e0b; color: white; }
+        .btn-primary:hover { background-color: #d97706; }
+        .btn-primary:disabled { background-color: #fcd34d; cursor: not-allowed; }
+        .btn-secondary { background-color: #6b7280; color: white; }
+        .btn-secondary:hover { background-color: #4b5563; }
+        .btn-option { background-color: #f3f4f6; color: #374151; border: 2px solid #e5e7eb; }
+        .btn-option:hover { background-color: #e5e7eb; }
+        .btn-option.correct, .btn-tf.correct { background-color: #10b981; color: white; border-color: #059669; }
+        .btn-option.wrong, .btn-tf.wrong { background-color: #ef4444; color: white; border-color: #dc2626; }
+        .hidden { display: none; }
+        .fade-in { animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .word-bubble { display: inline-block; background: #e5e7eb; padding: 8px 16px; margin: 4px; border-radius: 20px; cursor: pointer; }
+        .word-bubble:hover { background: #d1d5db; }
+        .word-bubble.selected { background: #f59e0b; color: white; cursor: not-allowed; }
+    </style>
+</head>
+<body class="bg-amber-50 min-h-screen flex items-center justify-center p-4">
+
+    <!-- ### LAYAR AWAL ### -->
+    <div id="start-screen" class="card text-center w-full max-w-md mx-auto fade-in">
+        <img src="https://placehold.co/150x150/f59e0b/ffffff?text=🍳" alt="Ikon Chef" class="mx-auto mb-6 rounded-full">
+        <h1 class="text-3xl font-bold text-amber-600 mb-2">Tantangan K3 Dapur Ceria</h1>
+        <p class="text-gray-600 mb-6">Selesaikan 5 bagian tantangan untuk menjadi master K3 Kuliner!</p>
+        <div class="mb-4 text-left">
+            <label for="group-name" class="block text-sm font-medium text-gray-700 mb-1">Nama Kelompok:</label>
+            <input type="text" id="group-name" class="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="Contoh: Tim Chef Hebat">
+            <p id="name-error" class="text-red-500 text-sm mt-1 hidden">Nama kelompok tidak boleh kosong!</p>
+        </div>
+        <button id="start-button" class="btn btn-primary">Mulai Petualangan!</button>
+    </div>
+
+    <!-- ### TEMPLATE LAYAR GAME ### -->
+    <div id="game-container" class="w-full max-w-2xl hidden">
+        <!-- Part 1: Pilihan Ganda -->
+        <div id="part1-screen" class="card hidden fade-in"></div>
+        <!-- Part 2: Benar / Salah -->
+        <div id="part2-screen" class="card hidden fade-in"></div>
+        <!-- Part 3: Jawaban Singkat -->
+        <div id="part3-screen" class="card hidden fade-in"></div>
+        <!-- Part 4: Tebak Kata (Puzzle) -->
+        <div id="part4-screen" class="card hidden fade-in"></div>
+        <!-- Part 5: Susun Kalimat -->
+        <div id="part5-screen" class="card hidden fade-in"></div>
+    </div>
+    
+    <!-- ### LAYAR TRANSISI ANTAR BAGIAN ### -->
+    <div id="transition-screen" class="card text-center w-full max-w-md mx-auto hidden fade-in">
+        <img src="https://placehold.co/150x150/10b981/ffffff?text=🎉" alt="Ikon Pesta" class="mx-auto mb-6 rounded-full">
+        <h1 class="text-2xl font-bold text-gray-800 mb-2">Luar Biasa!</h1>
+        <p id="transition-message" class="text-gray-600 mb-8"></p>
+        <button id="next-part-button" class="btn btn-primary">Lanjut ke Bagian Berikutnya</button>
+    </div>
+    
+    <!-- ### LAYAR AKHIR ### -->
+    <div id="end-screen" class="card text-center w-full max-w-md mx-auto hidden fade-in">
+        <img src="https://placehold.co/150x150/10b981/ffffff?text=🏆" alt="Ikon Piala" class="mx-auto mb-6 rounded-full">
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">SELAMAT!</h1>
+        <p id="group-name-final" class="text-xl font-semibold text-amber-600 mb-2"></p>
+        <p class="text-gray-600 mb-8">Kalian telah berhasil menyelesaikan semua tantangan dan membuktikan diri sebagai Master K3 Dapur!</p>
+        <button id="restart-button" class="btn btn-primary">Main Lagi</button>
+    </div>
+
+    <script>
+        // --- BANK SOAL & DATA GAME ---
+        const gameData = {
+            part1: {
+                title: "Bagian 1: Pilihan Ganda",
+                questions: [
+                    { q: "Tujuan utama K3 di dapur adalah...", o: ["Membuat makanan lebih enak", "Mencegah kecelakaan & penyakit kerja", "Mempercepat proses memasak"], a: "Mencegah kecelakaan & penyakit kerja" },
+                    { q: "APD yang berfungsi mencegah rambut jatuh ke makanan adalah...", o: ["Apron", "Sarung Tangan", "Topi Koki"], a: "Topi Koki" },
+                    { q: "Jika melihat tumpahan air, tindakan pertama yang benar adalah...", o: ["Membiarkannya", "Segera membersihkannya", "Melompatinya"], a: "Segera membersihkannya" }
+                ]
+            },
+            part2: {
+                title: "Bagian 2: Benar atau Salah",
+                questions: [
+                    { q: "Menggunakan talenan yang sama untuk daging mentah dan sayuran matang adalah praktik yang aman.", a: false },
+                    { q: "Luka bakar ringan harus segera disiram dengan air mengalir.", a: true },
+                    { q: "Seorang chef boleh memakai cincin saat bekerja karena menambah penampilan.", a: false }
+                ]
+            },
+            part3: {
+                title: "Bagian 3: Jawaban Singkat",
+                questions: [
+                    { q: "Alat untuk melindungi pakaian dari noda saat memasak disebut...", a: "apron" },
+                    { q: "Proses perpindahan bakteri dari bahan mentah ke matang disebut kontaminasi...", a: "silang" },
+                    { q: "Lantai dapur harus selalu kering dan tidak...", a: "licin" }
+                ]
+            },
+            part4: {
+                title: "Bagian 4: Tebak Kata",
+                puzzles: [
+                    { q: "Alat pemadam api ringan (disingkat).", scrambled: "APRA", a: "APAR" },
+                    { q: "Penutup kepala chef.", scrambled: "POIT", a: "TOPI" },
+                    { q: "Pelindung tangan dari panas.", scrambled: "GNURAS NATGAN", a: "SARUNG TANGAN" }
+                ]
+            },
+            part5: {
+                title: "Bagian 5: Susun Kalimat",
+                sentences: [
+                    { words: ["selalu", "tangan", "makanan", "Cucilah", "sebelum", "menyentuh"], a: "Cucilah tangan selalu sebelum menyentuh makanan" },
+                    { words: ["mentah", "makanan", "dari", "matang", "Pisahkan"], a: "Pisahkan makanan mentah dari matang" },
+                ]
+            }
+        };
+
+        // --- ELEMEN DOM ---
+        const screens = {
+            start: document.getElementById('start-screen'),
+            game: document.getElementById('game-container'),
+            part1: document.getElementById('part1-screen'),
+            part2: document.getElementById('part2-screen'),
+            part3: document.getElementById('part3-screen'),
+            part4: document.getElementById('part4-screen'),
+            part5: document.getElementById('part5-screen'),
+            transition: document.getElementById('transition-screen'),
+            end: document.getElementById('end-screen')
+        };
+        const inputs = {
+            groupName: document.getElementById('group-name'),
+            nameError: document.getElementById('name-error')
+        };
+        const buttons = {
+            start: document.getElementById('start-button'),
+            nextPart: document.getElementById('next-part-button'),
+            restart: document.getElementById('restart-button')
+        };
+        const displays = {
+            groupNameFinal: document.getElementById('group-name-final'),
+            transitionMessage: document.getElementById('transition-message')
+        };
+
+        // --- STATE GAME ---
+        let gameState = {
+            groupName: "",
+            currentPart: 1,
+            currentQuestionIndex: 0,
+            partCorrectAnswers: 0
+        };
+
+        // --- FUNGSI NAVIGASI ---
+        function showScreen(screenName) {
+            Object.values(screens).forEach(s => s.classList.add('hidden'));
+            if (screenName.startsWith('part')) {
+                screens.game.classList.remove('hidden');
+            }
+            screens[screenName].classList.remove('hidden');
+        }
+
+        // --- FUNGSI UTAMA GAME ---
+        function initGame() {
+            const groupName = inputs.groupName.value.trim();
+            if (!groupName) {
+                inputs.nameError.classList.remove('hidden');
+                return;
+            }
+            inputs.nameError.classList.add('hidden');
+            
+            gameState = { groupName, currentPart: 1, currentQuestionIndex: 0, partCorrectAnswers: 0 };
+            displays.groupNameFinal.textContent = groupName;
+            startPart(1);
+        }
+
+        function startPart(partNumber) {
+            gameState.currentPart = partNumber;
+            gameState.currentQuestionIndex = 0;
+            gameState.partCorrectAnswers = 0;
+            showScreen(`part${partNumber}`);
+            
+            switch (partNumber) {
+                case 1: renderMultipleChoice(); break;
+                case 2: renderTrueFalse(); break;
+                case 3: renderShortAnswer(); break;
+                case 4: renderWordPuzzle(); break;
+                case 5: renderSentenceScramble(); break;
+            }
+        }
+        
+        function handleAnswer(isCorrect, partData) {
+            if (isCorrect) {
+                gameState.partCorrectAnswers++;
+                gameState.currentQuestionIndex++;
+                
+                if (gameState.currentQuestionIndex < partData.questions.length || (partData.puzzles && gameState.currentQuestionIndex < partData.puzzles.length) || (partData.sentences && gameState.currentQuestionIndex < partData.sentences.length) ) {
+                    // Next question in the same part
+                    setTimeout(() => startPart(gameState.currentPart), 1000);
+                } else {
+                    // Part completed successfully
+                    if (gameState.currentPart === 5) {
+                        showScreen('end');
+                    } else {
+                        displays.transitionMessage.textContent = `Bagian ${gameState.currentPart} selesai! Siap untuk tantangan berikutnya?`;
+                        showScreen('transition');
+                    }
+                }
+            } else {
+                // Wrong answer, restart part
+                alert(`Jawaban Salah! Anda harus mengulang ${gameData[`part${gameState.currentPart}`].title}.`);
+                startPart(gameState.currentPart);
+            }
+        }
+        
+        // --- RENDER FUNGSI UNTUK TIAP BAGIAN ---
+        function createHeader(part, index, total) {
+             return `
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-amber-600">${part.title}</h2>
+                    <p class="text-gray-500">${gameState.groupName}</p>
+                </div>
+                <p class="text-center text-gray-500 font-semibold mb-6">Soal ${index + 1} dari ${total}</p>
+            `;
+        }
+        
+        function renderMultipleChoice() {
+            const part = gameData.part1;
+            const q = part.questions[gameState.currentQuestionIndex];
+            let optionsHTML = q.o.map(opt => `<button class="btn btn-option" onclick="checkMultipleChoice('${opt}')">${opt}</button>`).join('');
+            screens.part1.innerHTML = `
+                ${createHeader(part, gameState.currentQuestionIndex, part.questions.length)}
+                <div class="bg-amber-100 p-4 rounded-xl mb-6"><p class="text-center text-lg">${q.q}</p></div>
+                <div class="space-y-3">${optionsHTML}</div>
+            `;
+        }
+        function checkMultipleChoice(answer) {
+            const isCorrect = answer === gameData.part1.questions[gameState.currentQuestionIndex].a;
+            handleAnswer(isCorrect, gameData.part1);
+        }
+
+        function renderTrueFalse() {
+            const part = gameData.part2;
+            const q = part.questions[gameState.currentQuestionIndex];
+            screens.part2.innerHTML = `
+                ${createHeader(part, gameState.currentQuestionIndex, part.questions.length)}
+                <div class="bg-amber-100 p-4 rounded-xl mb-6"><p class="text-center text-lg">${q.q}</p></div>
+                <div class="flex space-x-4">
+                    <button class="btn btn-tf" style="background-color: #10b981; color: white;" onclick="checkTrueFalse(true)">Benar</button>
+                    <button class="btn btn-tf" style="background-color: #ef4444; color: white;" onclick="checkTrueFalse(false)">Salah</button>
+                </div>
+            `;
+        }
+        function checkTrueFalse(answer) {
+            const isCorrect = answer === gameData.part2.questions[gameState.currentQuestionIndex].a;
+            handleAnswer(isCorrect, gameData.part2);
+        }
+
+        function renderShortAnswer() {
+            const part = gameData.part3;
+            const q = part.questions[gameState.currentQuestionIndex];
+            screens.part3.innerHTML = `
+                ${createHeader(part, gameState.currentQuestionIndex, part.questions.length)}
+                <div class="bg-amber-100 p-4 rounded-xl mb-6"><p class="text-center text-lg">${q.q}</p></div>
+                <input type="text" id="short-answer-input" class="w-full px-3 py-2 border border-gray-300 rounded-lg mb-4" placeholder="Ketik jawabanmu di sini...">
+                <button class="btn btn-primary" onclick="checkShortAnswer()">Kirim Jawaban</button>
+            `;
+        }
+        function checkShortAnswer() {
+            const input = document.getElementById('short-answer-input').value.trim().toLowerCase();
+            const isCorrect = input === gameData.part3.questions[gameState.currentQuestionIndex].a;
+            handleAnswer(isCorrect, gameData.part3);
+        }
+
+        function renderWordPuzzle() {
+            const part = gameData.part4;
+            const p = part.puzzles[gameState.currentQuestionIndex];
+            screens.part4.innerHTML = `
+                ${createHeader(part, gameState.currentQuestionIndex, part.puzzles.length)}
+                 <div class="bg-amber-100 p-4 rounded-xl mb-6"><p class="text-center text-lg">Petunjuk: ${p.q}</p></div>
+                <p class="text-center text-3xl font-bold tracking-widest my-8">${p.scrambled}</p>
+                <input type="text" id="puzzle-input" class="w-full px-3 py-2 border border-gray-300 rounded-lg mb-4" placeholder="Susun menjadi kata yang benar...">
+                <button class="btn btn-primary" onclick="checkWordPuzzle()">Cek Jawaban</button>
+            `;
+        }
+        function checkWordPuzzle() {
+            const input = document.getElementById('puzzle-input').value.trim().toUpperCase();
+            const isCorrect = input === gameData.part4.puzzles[gameState.currentQuestionIndex].a;
+            handleAnswer(isCorrect, gameData.part4);
+        }
+
+        let selectedWords = [];
+        function renderSentenceScramble() {
+            const part = gameData.part5;
+            const s = part.sentences[gameState.currentQuestionIndex];
+            selectedWords = [];
+            const shuffledWords = [...s.words].sort(() => Math.random() - 0.5);
+            let wordsHTML = shuffledWords.map((word, index) => `<div id="word-${index}" class="word-bubble" onclick="selectWord('${word}', 'word-${index}')">${word}</div>`).join('');
+            screens.part5.innerHTML = `
+                 ${createHeader(part, gameState.currentQuestionIndex, part.sentences.length)}
+                 <div class="bg-amber-100 p-4 rounded-xl mb-4"><p class="text-center text-lg">Susunlah kata-kata di bawah ini menjadi kalimat K3 yang benar!</p></div>
+                 <div class="border rounded-lg p-4 min-h-[60px] mb-4 text-center" id="sentence-display"></div>
+                 <div class="text-center mb-4">${wordsHTML}</div>
+                 <button class="btn btn-primary" onclick="checkSentence()">Cek Kalimat</button>
+            `;
+        }
+        function selectWord(word, elementId) {
+            selectedWords.push(word);
+            document.getElementById('sentence-display').textContent = selectedWords.join(' ');
+            document.getElementById(elementId).classList.add('selected');
+        }
+        function checkSentence() {
+            const userAnswer = selectedWords.join(' ');
+            const isCorrect = userAnswer === gameData.part5.sentences[gameState.currentQuestionIndex].a;
+            handleAnswer(isCorrect, gameData.part5);
+        }
+        
+        // --- EVENT LISTENERS ---
+        buttons.start.addEventListener('click', initGame);
+        buttons.nextPart.addEventListener('click', () => startPart(gameState.currentPart + 1));
+        buttons.restart.addEventListener('click', () => {
+             inputs.groupName.value = '';
+             showScreen('start');
+        });
+
+    </script>
+</body>
+</html>
+
